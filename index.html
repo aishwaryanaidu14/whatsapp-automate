@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blastcast</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0f0d;
+      font-family: 'DM Mono', 'Courier New', monospace;
+      color: #e8f5e9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    /* ── Card ── */
+    #card {
+      width: 100%;
+      max-width: 640px;
+      background: #0e1a14;
+      border: 1px solid #1a3328;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    /* ── Sections ── */
+    .section        { padding: 20px 20px 0; }
+    .section-media  { padding: 16px 20px 0; }
+    .section-groups { padding: 18px 20px 20px; }
+    .section-footer {
+      padding: 18px 20px;
+      border-top: 1px solid #1a3328;
+      background: #0b1610;
+    }
+
+    .divider { height: 1px; background: #1a3328; }
+
+    /* ── Labels ── */
+    .field-label {
+      font-size: 11px;
+      color: #4caf6e;
+      letter-spacing: 0.1em;
+      display: block;
+      margin-bottom: 10px;
+    }
+    .field-label span { color: #2e5e42; margin-left: 6px; font-weight: 400; }
+
+    /* ── Textarea ── */
+    textarea {
+      width: 100%;
+      background: #071209;
+      border: 1px solid #1a3328;
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #e8f5e9;
+      font-size: 14px;
+      font-family: 'DM Mono', monospace;
+      resize: vertical;
+      line-height: 1.6;
+      transition: border-color 0.2s;
+      min-height: 100px;
+    }
+    textarea:focus { outline: none; border-color: #25D366; }
+
+    .char-count {
+      text-align: right;
+      font-size: 11px;
+      color: #2e5e42;
+      margin-top: 6px;
+    }
+
+    /* ── Drop zone ── */
+    #drop-zone {
+      border: 1px dashed #1a3328;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      background: #071209;
+      transition: all 0.2s ease;
+    }
+    #drop-zone:hover, #drop-zone.drag-active {
+      border-color: #25D366;
+      background: rgba(37,211,102,0.04);
+    }
+    #drop-zone .dz-icon { font-size: 20px; margin-bottom: 5px; }
+    #drop-zone .dz-main { font-size: 13px; color: #4caf6e; }
+    #drop-zone .dz-main u { cursor: pointer; }
+    #drop-zone .dz-sub { font-size: 11px; color: #2e5e42; margin-top: 3px; }
+
+    /* ── Media previews ── */
+    #media-previews {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .media-thumb {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #1a3328;
+      background: #071209;
+      flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+    .media-thumb:hover { transform: scale(1.02); }
+    .media-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .media-thumb .video-placeholder {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 3px; font-size: 9px; color: #4caf6e;
+      padding: 0 4px; text-align: center; overflow: hidden;
+    }
+    .media-thumb .size-badge {
+      position: absolute; bottom: 3px; left: 3px;
+      background: rgba(0,0,0,0.7); border-radius: 4px;
+      font-size: 9px; color: #aaa; padding: 1px 4px;
+    }
+    .media-thumb .remove-btn {
+      position: absolute; top: 3px; right: 3px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(220,50,50,0.9);
+      border: none; color: #fff;
+      font-size: 10px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.15s ease;
+    }
+    .media-thumb:hover .remove-btn { opacity: 1; }
+
+    /* On touch devices always show remove btn */
+    @media (hover: none) {
+      .media-thumb .remove-btn { opacity: 1; }
+    }
+
+    .add-more-btn {
+      width: 72px; height: 72px; border-radius: 8px;
+      border: 1px dashed #1a3328;
+      background: #071209;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      cursor: pointer; color: #2e5e42;
+      gap: 3px; font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      transition: border-color 0.2s;
+    }
+    .add-more-btn:hover { border-color: #25D366; }
+    .add-more-btn .plus { font-size: 18px; }
+
+    .spacer { height: 18px; }
+
+    /* ── Groups header ── */
+    .groups-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .groups-label { font-size: 11px; color: #4caf6e; letter-spacing: 0.1em; }
+    .count-badge {
+      margin-left: 8px;
+      background: #1a3328;
+      color: #25D366;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+    }
+    #select-all-btn {
+      background: none; border: none;
+      color: #4caf6e; font-size: 11px;
+      cursor: pointer; letter-spacing: 0.05em;
+      text-decoration: underline;
+      font-family: 'DM Mono', monospace;
+      white-space: nowrap;
+    }
+
+    /* ── Search ── */
+    #search-input {
+      width: 100%;
+      background: #071209;
+      border: 1px solid #1a3328;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #e8f5e9;
+      font-size: 13px;
+      font-family: 'DM Mono', monospace;
+      margin-bottom: 12px;
+      transition: border-color 0.2s;
+    }
+    #search-input:focus { outline: none; border-color: #25D366; }
+
+    /* ── Group grid — 2 cols default, 1 col on small ── */
+    #group-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    @media (max-width: 420px) {
+      #group-grid { grid-template-columns: 1fr; }
+    }
+
+    .group-card {
+      background: #071209;
+      border: 1px solid #1a3328;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .group-card:hover  { transform: translateY(-1px); border-color: #25D366; }
+    .group-card:active { transform: scale(0.98); }
+    .group-card.selected { border-color: #25D366; background: rgba(37,211,102,0.08); }
+
+    .group-avatar {
+      width: 36px; height: 36px; border-radius: 9px;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 500; color: #fff;
+      opacity: 0.7;
+    }
+    .group-card.selected .group-avatar { opacity: 1; }
+
+    .group-info { min-width: 0; flex: 1; }
+    .group-name {
+      font-size: 12px; font-weight: 500;
+      color: #8ab59a;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .group-card.selected .group-name { color: #e8f5e9; }
+    .group-members { font-size: 10px; color: #2e5e42; margin-top: 2px; }
+
+    .group-check {
+      width: 17px; height: 17px; border-radius: 50%;
+      border: 2px solid #1a3328;
+      background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; color: #fff;
+      flex-shrink: 0; margin-left: auto;
+      transition: all 0.15s ease;
+    }
+    .group-card.selected .group-check { border-color: #25D366; background: #25D366; }
+
+    /* ── Progress ── */
+    #progress-box {
+      display: none;
+      margin-bottom: 14px;
+      background: #071209;
+      border: 1px solid #1a3328;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    #progress-box.visible { display: block; }
+    .progress-top {
+      display: flex; justify-content: space-between;
+      margin-bottom: 8px; font-size: 12px; color: #4caf6e;
+    }
+    .progress-track { height: 4px; background: #1a3328; border-radius: 2px; overflow: hidden; }
+    #progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #128C7E, #25D366);
+      border-radius: 2px; transition: width 0.4s ease;
+    }
+
+    /* ── Success ── */
+    #success-box {
+      display: none;
+      margin-bottom: 14px;
+      background: rgba(37,211,102,0.08);
+      border: 1px solid #25D366;
+      border-radius: 10px;
+      padding: 12px 14px;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #25D366;
+    }
+    #success-box.visible { display: flex; }
+
+    /* ── Send button ── */
+    #send-btn {
+      width: 100%; padding: 14px;
+      background: #1a3328;
+      border: none; border-radius: 10px;
+      color: #2e5e42;
+      font-size: 13px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700; letter-spacing: 0.04em;
+      cursor: not-allowed;
+      transition: all 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #send-btn.active {
+      background: linear-gradient(135deg, #25D366, #128C7E);
+      color: #fff; cursor: pointer;
+    }
+    #send-btn.active:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(37,211,102,0.35);
+    }
+    #send-btn.active:active { transform: scale(0.98); }
+
+    /* ── Animations ── */
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .pulse { animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes popIn { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+    .pop-in { animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #1e3a2f; border-radius: 2px; }
+
+    /* ── Tablet / desktop padding tweaks ── */
+    @media (min-width: 480px) {
+      body { padding: 32px 20px; }
+      .section        { padding: 24px 24px 0; }
+      .section-media  { padding: 16px 24px 0; }
+      .section-groups { padding: 20px 24px 24px; }
+      .section-footer { padding: 20px 24px; }
+      .media-thumb, .add-more-btn { width: 80px; height: 80px; }
+      #group-grid { gap: 10px; }
+      .group-card { padding: 12px 14px; gap: 12px; }
+      .group-avatar { width: 38px; height: 38px; }
+      .group-name { font-size: 13px; }
+      .group-members { font-size: 11px; }
+      #send-btn { font-size: 14px; }
+    }
+
+    @media (min-width: 640px) {
+      body { padding: 40px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="card">
+
+    <!-- Message -->
+    <div class="section">
+      <label class="field-label">YOUR MESSAGE</label>
+      <textarea id="message-input" rows="4" placeholder="Type the message you want to broadcast..."></textarea>
+      <div class="char-count"><span id="char-count">0</span> characters</div>
+    </div>
+
+    <!-- Media -->
+    <div class="section-media">
+      <label class="field-label">ATTACH MEDIA <span>images &amp; videos · up to 5 files</span></label>
+      <div id="drop-zone">
+        <div class="dz-icon">📎</div>
+        <div class="dz-main">Drop files here or <u>click to browse</u></div>
+        <div class="dz-sub">JPG, PNG, GIF, MP4, MOV supported</div>
+      </div>
+      <input type="file" id="file-input" accept="image/*,video/*" multiple style="display:none" />
+      <div id="media-previews"></div>
+      <div class="spacer"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Groups -->
+    <div class="section-groups">
+      <div class="groups-header">
+        <span class="groups-label">
+          SELECT GROUPS
+          <span class="count-badge" id="count-badge">0 / 8 selected</span>
+        </span>
+        <button id="select-all-btn">Select all</button>
+      </div>
+      <input type="text" id="search-input" placeholder="Search groups..." />
+      <div id="group-grid"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="section-footer">
+      <div id="progress-box">
+        <div class="progress-top">
+          <span class="pulse" id="progress-label">Broadcasting messages...</span>
+          <span id="progress-count">0 / 0</span>
+        </div>
+        <div class="progress-track"><div id="progress-fill"></div></div>
+      </div>
+      <div id="success-box">
+        <span style="font-size:18px">✅</span>
+        <span id="success-msg">Broadcast sent successfully!</span>
+      </div>
+      <button id="send-btn">BROADCAST TO 0 GROUPS</button>
+    </div>
+
+  </div>
+
+  <script>
+    const GROUPS = [
+      { id:"1", name:"Sales Team",       members:12, avatar:"ST" },
+      { id:"2", name:"Marketing Hub",    members:8,  avatar:"MH" },
+      { id:"3", name:"Product Updates",  members:34, avatar:"PU" },
+      { id:"4", name:"Customer Support", members:6,  avatar:"CS" },
+      { id:"5", name:"Executive Team",   members:5,  avatar:"ET" },
+      { id:"6", name:"Dev Squad",        members:9,  avatar:"DS" },
+      { id:"7", name:"HR & People",      members:4,  avatar:"HP" },
+      { id:"8", name:"Finance Ops",      members:7,  avatar:"FO" },
+    ];
+    const COLORS = ["#25D366","#128C7E","#075E54","#34B7F1","#00BFA5","#43A047","#1E88E5","#8E24AA"];
+
+    let selected = [], mediaFiles = [], appStatus = "idle", searchQuery = "";
+
+    const $ = id => document.getElementById(id);
+    const messageInput  = $("message-input");
+    const charCount     = $("char-count");
+    const dropZone      = $("drop-zone");
+    const fileInput     = $("file-input");
+    const mediaPreviews = $("media-previews");
+    const searchInput   = $("search-input");
+    const groupGrid     = $("group-grid");
+    const countBadge    = $("count-badge");
+    const selectAllBtn  = $("select-all-btn");
+    const sendBtn       = $("send-btn");
+    const progressBox   = $("progress-box");
+    const progressLabel = $("progress-label");
+    const progressCount = $("progress-count");
+    const progressFill  = $("progress-fill");
+    const successBox    = $("success-box");
+    const successMsg    = $("success-msg");
+
+    /* ── Groups ── */
+    function renderGroups() {
+      const filtered = GROUPS.filter(g => g.name.toLowerCase().includes(searchQuery.toLowerCase()));
+      groupGrid.innerHTML = "";
+      filtered.forEach((g, i) => {
+        const sel = selected.includes(g.id);
+        const card = document.createElement("div");
+        card.className = "group-card" + (sel ? " selected" : "");
+        card.innerHTML = `
+          <div class="group-avatar" style="background:${COLORS[i % COLORS.length]}">${g.avatar}</div>
+          <div class="group-info">
+            <div class="group-name">${g.name}</div>
+            <div class="group-members">${g.members} members</div>
+          </div>
+          <div class="group-check">${sel ? "✓" : ""}</div>`;
+        card.addEventListener("click", () => {
+          selected = sel ? selected.filter(x => x !== g.id) : [...selected, g.id];
+          renderGroups();
+        });
+        groupGrid.appendChild(card);
+      });
+      updateUI();
+    }
+
+    selectAllBtn.addEventListener("click", () => {
+      const filtered = GROUPS.filter(g => g.name.toLowerCase().includes(searchQuery.toLowerCase()));
+      selected = selected.length === filtered.length ? [] : filtered.map(g => g.id);
+      renderGroups();
+    });
+
+    searchInput.addEventListener("input", e => { searchQuery = e.target.value; renderGroups(); });
+    messageInput.addEventListener("input", () => { charCount.textContent = messageInput.value.length; updateUI(); });
+
+    /* ── Media ── */
+    dropZone.addEventListener("click",     () => fileInput.click());
+    dropZone.addEventListener("dragover",  e  => { e.preventDefault(); dropZone.classList.add("drag-active"); });
+    dropZone.addEventListener("dragleave", ()  => dropZone.classList.remove("drag-active"));
+    dropZone.addEventListener("drop",      e  => { e.preventDefault(); dropZone.classList.remove("drag-active"); handleFiles(e.dataTransfer.files); });
+    fileInput.addEventListener("change",   e  => handleFiles(e.target.files));
+
+    function handleFiles(files) {
+      Array.from(files).filter(f => f.type.startsWith("image/") || f.type.startsWith("video/")).forEach(f => {
+        if (mediaFiles.length >= 5) return;
+        mediaFiles.push({ name: f.name, type: f.type.startsWith("image/") ? "image" : "video", size: (f.size/1024/1024).toFixed(1)+" MB", url: URL.createObjectURL(f) });
+      });
+      renderMedia(); updateUI();
+    }
+
+    function renderMedia() {
+      mediaPreviews.innerHTML = "";
+      mediaFiles.forEach((m, i) => {
+        const thumb = document.createElement("div");
+        thumb.className = "media-thumb";
+        thumb.innerHTML = m.type === "image"
+          ? `<img src="${m.url}" alt="${m.name}" />`
+          : `<div class="video-placeholder"><span style="font-size:20px">🎬</span><span>${m.name}</span></div>`;
+        thumb.innerHTML += `<div class="size-badge">${m.size}</div><button class="remove-btn">✕</button>`;
+        thumb.querySelector(".remove-btn").addEventListener("click", e => { e.stopPropagation(); mediaFiles.splice(i,1); renderMedia(); updateUI(); });
+        mediaPreviews.appendChild(thumb);
+      });
+      if (mediaFiles.length < 5) {
+        const btn = document.createElement("button");
+        btn.className = "add-more-btn";
+        btn.innerHTML = `<span class="plus">+</span><span>Add more</span>`;
+        btn.addEventListener("click", () => fileInput.click());
+        mediaPreviews.appendChild(btn);
+      }
+    }
+
+    /* ── UI state ── */
+    function updateUI() {
+      const hasContent = messageInput.value.trim().length > 0 || mediaFiles.length > 0;
+      const canSend    = hasContent && selected.length > 0 && appStatus === "idle";
+      const filtered   = GROUPS.filter(g => g.name.toLowerCase().includes(searchQuery.toLowerCase()));
+      countBadge.textContent    = `${selected.length} / ${GROUPS.length} selected`;
+      selectAllBtn.textContent  = selected.length === filtered.length ? "Deselect all" : "Select all";
+      if (appStatus === "idle") {
+        sendBtn.className = canSend ? "active" : "";
+        sendBtn.disabled  = !canSend;
+        sendBtn.textContent = `BROADCAST TO ${selected.length} GROUP${selected.length !== 1 ? "S" : ""}`;
+      }
+    }
+
+    /* ── Send ── */
+    sendBtn.addEventListener("click", async () => {
+      if (!(messageInput.value.trim().length > 0 || mediaFiles.length > 0) || !selected.length || appStatus !== "idle") return;
+      appStatus = "sending";
+      sendBtn.className = ""; sendBtn.disabled = true;
+      progressBox.classList.add("visible","pop-in");
+      progressLabel.textContent = mediaFiles.length > 0 ? "Sending message + media..." : "Broadcasting messages...";
+      progressFill.style.width = "0%";
+      const total = selected.length;
+      for (let i = 0; i < total; i++) {
+        await new Promise(r => setTimeout(r, 600));
+        progressFill.style.width = ((i+1)/total*100).toFixed(0)+"%";
+        progressCount.textContent = `${i+1} / ${total}`;
+        sendBtn.textContent = `BROADCASTING TO ${i+1}/${total} GROUPS...`;
+      }
+      progressBox.classList.remove("visible");
+      successMsg.textContent = `Broadcast sent to ${total} group${total>1?"s":""} successfully!`;
+      successBox.classList.add("visible","pop-in");
+      sendBtn.textContent = "✓ BROADCAST COMPLETE";
+      appStatus = "done";
+      setTimeout(() => {
+        appStatus = "idle";
+        messageInput.value = ""; charCount.textContent = "0";
+        selected = []; mediaFiles = []; mediaPreviews.innerHTML = "";
+        successBox.classList.remove("visible","pop-in");
+        renderGroups(); updateUI();
+      }, 3000);
+    });
+
+    renderGroups(); renderMedia(); updateUI();
+  </script>
+</body>
+</html>
